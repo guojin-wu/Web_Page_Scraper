@@ -43,7 +43,7 @@ class WebScraperService {
     this.browser = null;
     this.page = null;
     this.config = null;
-    this.outputDir = process.env.OUTPUT_DIR || './output';
+    this.outputDir = process.env.OUTPUT_DIR || (process.env.VERCEL ? '/tmp/web-scraper-output' : './output');
     this.outputFile = path.join(this.outputDir, 'scrape_export.json');
     this.progressFile = path.join(this.outputDir, 'web_progress.json');
     this.historyFile = path.join(this.outputDir, 'scrape_history.json');

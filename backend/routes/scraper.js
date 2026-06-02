@@ -110,7 +110,7 @@ router.post('/clear', (req, res) => {
 
 // GET /download — Download export file (JSON)
 router.get('/download', (req, res) => {
-  const outputDir = process.env.OUTPUT_DIR || './output';
+  const outputDir = process.env.OUTPUT_DIR || (process.env.VERCEL ? '/tmp/web-scraper-output' : './output');
   const exportFile = path.join(outputDir, 'scrape_export.json');
   const testFile = path.join(outputDir, 'test_output.json');
 
