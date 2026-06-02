@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — Web Page Scraper</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f7;
+    --border: #e8e8e8;
+    --text: #1a1a1a;
+    --text2: #555555;
+    --text3: #888888;
+    --blue: #0A84FF;
+    --red: #FF453A;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:var(--bg2);
+    font-family:var(--font);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .login-container {
+    width:380px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:40px 36px 36px;
+    box-shadow:0 8px 40px rgba(0,0,0,0.08);
+  }
+
+  .login-brand {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .login-brand svg { height:18px; color:var(--text); }
+  .login-brand span {
+    font-size:16px;
+    font-weight:700;
+    color:var(--text);
+  }
+
+  .login-subtitle {
+    font-size:12px;
+    color:var(--text3);
+    margin-bottom:32px;
+  }
+
+  .form-group {
+    margin-bottom:16px;
+  }
+  .form-label {
+    display:block;
+    font-size:11px;
+    font-weight:600;
+    color:var(--text2);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    margin-bottom:6px;
+  }
+  .form-input {
+    width:100%;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:14px;
+    font-family:var(--font);
+    color:var(--text);
+    background:var(--bg);
+    transition:border-color 0.15s;
+    outline:none;
+  }
+  .form-input:focus {
+    border-color:var(--text);
+  }
+  .form-input::placeholder { color:var(--text3); }
+
+  .login-btn {
+    width:100%;
+    padding:11px 20px;
+    margin-top:24px;
+    border:none;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:600;
+    font-family:var(--font);
+    cursor:pointer;
+    background:var(--text);
+    color:#fff;
+    transition:background 0.15s;
+  }
+  .login-btn:hover { background:#000; }
+  .login-btn:disabled { opacity:0.4; cursor:default; }
+
+  .login-error {
+    display:none;
+    margin-top:14px;
+    padding:9px 12px;
+    border-radius:8px;
+    background:rgba(255,69,58,0.06);
+    border:1px solid rgba(255,69,58,0.15);
+    font-size:12px;
+    color:var(--red);
+    font-weight:500;
+  }
+  .login-error.show { display:block; }
+
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    20%,60% { transform:translateX(-6px); }
+    40%,80% { transform:translateX(6px); }
+  }
+  .shake { animation:shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div class="login-container" id="loginBox">
+  <div class="login-brand">
+    <svg viewBox="0 0 14 14" fill="none">
+      <path d="M1.5,0 H10 A4,4,0,0,1,14,4 H0 V1.5 A1.5,1.5,0,0,1,1.5,0Z" fill="currentColor"/>
+      <path d="M4,5 H14 V6 A4,4,0,0,1,10,9 H0 V8 A4,4,0,0,1,4,5Z" fill="currentColor"/>
+      <path d="M0,10 H14 V14 H1.5 A1.5,1.5,0,0,1,0,12.5 V10Z" fill="currentColor"/>
+    </svg>
+    <span>AI Workflow</span>
+  </div>
+  <div class="login-subtitle">Sign in to continue</div>
+
+  <form id="loginForm" autocomplete="on">
+    <div class="form-group">
+      <label class="form-label" for="username">Username</label>
+      <input class="form-input" type="text" id="username" name="username"
+             placeholder="Enter username" autocomplete="username" autofocus>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-input" type="password" id="password" name="password"
+             placeholder="Enter password" autocomplete="current-password">
+    </div>
+    <button class="login-btn" type="submit" id="loginBtn">Sign In</button>
+  </form>
+
+  <div class="login-error" id="loginError"></div>
+</div>
+
+<script>
+(function() {
+  // If already logged in, redirect
+  const token = localStorage.getItem('authToken');
+  if (token) {
+    fetch('/auth/me', { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(r => { if (r.ok) return r.json(); throw new Error(); })
+      .then(() => { window.location.href = 'index.html'; })
+      .catch(() => { localStorage.removeItem('authToken'); localStorage.removeItem('authUser'); });
+  }
+
+  const form = document.getElementById('loginForm');
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  const box = document.getElementById('loginBox');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.remove('show');
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (!username || !password) {
+      showError('Please enter username and password');
+      return;
+    }
+
+    try {
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Login failed');
+        return;
+      }
+
+      localStorage.setItem('authToken', data.token);
+      localStorage.setItem('authUser', JSON.stringify(data.user));
+      window.location.href = 'index.html';
+    } catch (err) {
+      showError('Connection error. Please try again.');
+    }
+  });
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.classList.add('show');
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+    box.classList.remove('shake');
+    void box.offsetWidth;
+    box.classList.add('shake');
+  }
+})();
+</script>
+
+</body>
+</html>
