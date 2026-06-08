@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 
@@ -7,7 +8,8 @@ const scraperRoutes = require('./routes/scraper');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const frontendDir = path.join(__dirname, '../frontend');
+const distDir = path.join(__dirname, '../dist');
+const frontendDir = fs.existsSync(distDir) ? distDir : path.join(__dirname, '../frontend');
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -26,7 +28,7 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', project: 'web-scraper', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', project: 'web-page-scraper', timestamp: new Date().toISOString() });
 });
 
 app.use((req, res) => {

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrape History — Web Page Scraper (Demo)</title>
+<link rel="icon" type="image/svg+xml" href="../scraper/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  .page-wrap { max-width:1100px; margin:0 auto; padding:28px 24px; }
+
+  /* ─── HEADER ─── */
+  .page-header { margin-bottom:24px; }
+  .page-header h1 {
+    font-family:var(--font-display); font-size:26px; font-weight:400;
+    color:var(--text); letter-spacing:-0.5px; margin-bottom:4px;
+  }
+  .page-header p { font-size:13px; color:var(--text3); }
+
+  /* ─── STATS ROW ─── */
+  .stats { grid-template-columns:repeat(4,1fr); margin-bottom:24px; padding:0; }
+
+  /* ─── TABLE CARD ─── */
+  .table-card {
+    background:var(--surface);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    backdrop-filter:blur(12px);
+    overflow:hidden;
+    transition:border-color 0.25s;
+  }
+  .table-card:hover { border-color:rgba(232,213,132,0.4); }
+  .table-card table { width:100%; border-collapse:collapse; }
+  .table-card th {
+    text-align:left; font-size:10px; font-weight:600;
+    color:var(--text3); text-transform:uppercase; letter-spacing:0.5px;
+    padding:12px 16px; border-bottom:1px solid var(--border-soft);
+    background:rgba(255,255,255,0.3);
+  }
+  .table-card td {
+    padding:10px 16px; font-size:13px; color:var(--text);
+    border-bottom:1px solid rgba(226,218,201,0.2);
+  }
+  .table-card tr:last-child td { border-bottom:none; }
+  .table-card tr:hover td { background:rgba(255,255,255,0.3); }
+
+  /* Status pills */
+  .pill {
+    display:inline-block; font-size:11px; font-weight:600;
+    padding:3px 10px; border-radius:20px; letter-spacing:0.2px;
+  }
+  .pill-ok { background:rgba(90,154,106,0.12); color:var(--green); }
+  .pill-err { background:rgba(196,84,58,0.1); color:var(--red); }
+  .pill-part { background:rgba(196,144,56,0.12); color:var(--orange); }
+
+  /* URL cell */
+  .url-cell {
+    max-width:260px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; font-size:12px; color:var(--text2);
+  }
+
+  /* Mode badge */
+  .mode-badge {
+    font-size:11px; font-weight:500; color:var(--text3);
+    background:var(--bg2); padding:2px 8px; border-radius:6px;
+  }
+
+  /* View button */
+  .btn-view {
+    font-family:var(--font); font-size:11px; font-weight:600;
+    color:var(--accent-text); background:var(--accent-light);
+    border:1px solid rgba(232,213,132,0.3); border-radius:8px;
+    padding:4px 12px; cursor:pointer; transition:all 0.2s;
+    white-space:nowrap;
+  }
+  .btn-view:hover { background:var(--accent); box-shadow:0 2px 8px var(--accent-glow); }
+  .btn-del {
+    font-family:var(--font); font-size:11px; font-weight:600;
+    color:var(--red); background:rgba(196,84,58,0.08);
+    border:1px solid rgba(196,84,58,0.2); border-radius:8px;
+    padding:4px 10px; cursor:pointer; transition:all 0.2s;
+    white-space:nowrap;
+  }
+  .btn-del:hover { background:rgba(196,84,58,0.15); border-color:rgba(196,84,58,0.4); }
+  .actions-cell { display:flex; gap:6px; }
+
+  /* Detail modal */
+  .detail-overlay {
+    display:none; position:fixed; inset:0; z-index:1000;
+    background:rgba(44,36,24,0.4); backdrop-filter:blur(6px);
+    align-items:center; justify-content:center; padding:40px;
+  }
+  .detail-overlay.on { display:flex; }
+  .detail-modal {
+    width:100%; max-width:680px; max-height:85vh; display:flex; flex-direction:column;
+    background:var(--bg); border-radius:20px;
+    border:1px solid var(--border-soft);
+    box-shadow:0 20px 60px rgba(44,36,24,0.18);
+    overflow:hidden;
+    animation:modalIn 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform:translateY(20px) scale(0.97); }
+    to { opacity:1; transform:translateY(0) scale(1); }
+  }
+  .detail-head {
+    display:flex; align-items:center; gap:12px;
+    padding:18px 24px; border-bottom:1px solid var(--border-soft);
+  }
+  .detail-head h2 {
+    font-family:var(--font-display); font-size:18px; font-weight:400;
+    color:var(--text); flex:1; letter-spacing:-0.3px;
+  }
+  .detail-close {
+    width:32px; height:32px; border-radius:8px; border:1px solid var(--border-soft);
+    background:var(--surface); color:var(--text3); font-size:16px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all 0.2s; font-family:var(--font);
+  }
+  .detail-close:hover { border-color:var(--accent); color:var(--accent-text); background:var(--accent-lighter); }
+  .detail-body { padding:20px 24px; overflow-y:auto; flex:1; }
+  .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .detail-field label {
+    display:block; font-size:10px; font-weight:600; color:var(--text3);
+    text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;
+  }
+  .detail-field .val {
+    font-size:14px; font-weight:600; color:var(--text); line-height:1.3;
+  }
+  .detail-field .val.url-val {
+    font-size:12px; font-weight:400; color:var(--text2);
+    word-break:break-all; line-height:1.5;
+  }
+  .detail-field.full { grid-column:1 / -1; }
+  .detail-stats {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px;
+    margin-top:18px; padding-top:18px; border-top:1px solid var(--border-soft);
+  }
+  .detail-stat { text-align:center; }
+  .detail-stat .ds-val { font-size:20px; font-weight:700; color:var(--text); line-height:1.2; }
+  .detail-stat .ds-val.green { color:var(--green); }
+  .detail-stat .ds-val.orange { color:var(--orange); }
+  .detail-stat .ds-val.red { color:var(--red); }
+  .detail-stat .ds-lbl { font-size:9px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; }
+
+  /* Items table in detail modal */
+  .detail-items { margin-top:18px; padding-top:18px; border-top:1px solid var(--border-soft); }
+  .detail-items h3 {
+    font-size:11px; font-weight:600; color:var(--text3);
+    text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .detail-items h3 .item-count {
+    font-size:10px; font-weight:600; color:var(--accent-text);
+    background:var(--accent-light); padding:2px 8px; border-radius:8px;
+  }
+  .items-scroll { max-height:280px; overflow-y:auto; border-radius:10px; border:1px solid var(--border-soft); }
+  .items-scroll::-webkit-scrollbar { width:3px; }
+  .items-scroll::-webkit-scrollbar-track { background:transparent; }
+  .items-scroll::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+  .items-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .items-table th {
+    text-align:left; padding:8px 12px; font-size:9px; font-weight:600;
+    color:var(--text3); text-transform:uppercase; letter-spacing:0.5px;
+    background:rgba(250,247,242,0.97); border-bottom:1px solid var(--border-soft);
+    position:sticky; top:0; z-index:1;
+  }
+  .items-table td { padding:7px 12px; border-bottom:1px solid rgba(226,218,201,0.15); color:var(--text); }
+  .items-table tr:last-child td { border-bottom:none; }
+  .items-table tr:hover td { background:rgba(232,213,132,0.06); }
+  .items-table .it-idx { width:36px; color:var(--text3); font-size:11px; font-weight:600; }
+  .items-table .it-title { font-weight:500; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .items-table .it-url { font-size:11px; color:var(--text3); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .items-table .it-url a { color:var(--text3); text-decoration:none; }
+  .items-table .it-url a:hover { color:var(--accent-text); text-decoration:underline; }
+  .it-pill {
+    font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px;
+    padding:2px 7px; border-radius:6px; display:inline-block;
+  }
+  .it-pill.ok { color:var(--green); background:rgba(90,154,106,0.1); }
+  .it-pill.err { color:var(--red); background:rgba(196,84,58,0.08); }
+  .no-items { text-align:center; padding:24px 12px; color:var(--text3); font-size:12px; }
+
+  /* Empty state */
+  .empty-state {
+    text-align:center; padding:60px 24px; color:var(--text3); font-size:14px;
+  }
+  .empty-state svg {
+    width:48px; height:48px; stroke:var(--border); stroke-width:1.2;
+    fill:none; margin-bottom:16px;
+  }
+
+  /* DEMO BADGE */
+  .demo-badge {
+    font-size:9px; font-weight:700; color:var(--accent-text);
+    background:var(--accent-light); border:1px solid rgba(232,213,132,0.3);
+    padding:3px 10px; border-radius:8px; letter-spacing:0.8px;
+    margin-left:12px; text-transform:uppercase;
+  }
+
+  /* Responsive */
+  @media (max-width:700px) {
+    .stats { grid-template-columns:repeat(2,1fr); }
+    .table-card { overflow-x:auto; }
+    .table-card table { min-width:700px; }
+    .detail-grid { grid-template-columns:1fr; }
+    .detail-stats { grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="../index.html">Web Page Scraper</a>
+  <span class="demo-badge">DEMO MODE</span>
+  <div class="nav-tabs">
+    <a class="nav-tab" href="index.html"><svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg> Scraper</a>
+    <a class="nav-tab active" href="history.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</a>
+    <a class="nav-tab" href="schedule.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Schedule</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <div class="page-header">
+    <h1>Scrape History</h1>
+    <p>View past scraping runs, their results, and performance metrics.</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="statsRow">
+    <div class="stat">
+      <div class="stat-val" id="statRuns">—</div>
+      <div class="stat-lbl">Total Runs</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statItems">—</div>
+      <div class="stat-lbl">Total Items Scraped</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statDuration">—</div>
+      <div class="stat-lbl">Avg Duration</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statSuccess">—</div>
+      <div class="stat-lbl">Success Rate</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card">
+    <div id="tableWrap"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Detail Modal -->
+<div class="detail-overlay" id="detailOverlay" onclick="if(event.target===this)closeDetail()">
+  <div class="detail-modal">
+    <div class="detail-head">
+      <h2>Run Details</h2>
+      <button class="detail-close" onclick="closeDetail()">&times;</button>
+    </div>
+    <div class="detail-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script>
+// ─── Shared utilities (inline) ───
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function showToast(msg, duration) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.className = 'toast on';
+  setTimeout(() => t.className = 'toast', duration || 3500);
+}
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+function checkEmbed() {
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.body.classList.add('embed');
+  }
+}
+
+// ─── Demo history data ───
+const DEMO_HISTORY = [
+  {
+    timestamp: '2026-05-11T14:22:00Z',
+    url: 'https://books.toscrape.com',
+    mode: 'full',
+    status: 'completed',
+    totalScraped: 20,
+    duplicates: 2,
+    errors: 0,
+    duration: 53900,
+    items: [
+      { title: 'A Light in the Attic', url: 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000' },
+      { title: 'Tipping the Velvet', url: 'https://books.toscrape.com/catalogue/tipping-the-velvet_999' },
+      { title: 'Soumission', url: 'https://books.toscrape.com/catalogue/soumission_998' },
+      { title: 'Sharp Objects', url: 'https://books.toscrape.com/catalogue/sharp-objects_997' },
+      { title: 'Sapiens: A Brief History', url: 'https://books.toscrape.com/catalogue/sapiens_996' },
+      { title: 'The Requiem Red', url: 'https://books.toscrape.com/catalogue/the-requiem-red_995' },
+      { title: 'The Dirty Little Secrets', url: 'https://books.toscrape.com/catalogue/the-dirty-little-secrets_994' },
+      { title: 'The Coming Woman', url: 'https://books.toscrape.com/catalogue/the-coming-woman_993' },
+      { title: 'The Boys in the Boat', url: 'https://books.toscrape.com/catalogue/the-boys-in-the-boat_992' },
+      { title: 'The Black Maria', url: 'https://books.toscrape.com/catalogue/the-black-maria_991' },
+      { title: 'Starving Hearts', url: 'https://books.toscrape.com/catalogue/starving-hearts_990' },
+      { title: "Shakespeare's Sonnets", url: 'https://books.toscrape.com/catalogue/shakespeares-sonnets_989' },
+      { title: 'Set Me Free', url: 'https://books.toscrape.com/catalogue/set-me-free_988' },
+      { title: "Scott Pilgrim's Precious Little Life", url: 'https://books.toscrape.com/catalogue/scott-pilgrims_987' },
+      { title: 'Rip it Up and Start Again', url: 'https://books.toscrape.com/catalogue/rip-it-up_986' },
+      { title: 'Our Band Could Be Your Life', url: 'https://books.toscrape.com/catalogue/our-band_985' },
+      { title: 'Olio', url: 'https://books.toscrape.com/catalogue/olio_984' },
+      { title: 'Mesaerion: The Best Science Fiction', url: 'https://books.toscrape.com/catalogue/mesaerion_983' },
+      { title: 'Libertarianism for Beginners', url: 'https://books.toscrape.com/catalogue/libertarianism_982' },
+      { title: "It's Only the Himalayas", url: 'https://books.toscrape.com/catalogue/its-only-the-himalayas_981' },
+    ]
+  },
+  {
+    timestamp: '2026-05-11T10:05:00Z',
+    url: 'https://books.toscrape.com',
+    mode: 'full',
+    status: 'cancelled',
+    totalScraped: 6,
+    duplicates: 0,
+    errors: 0,
+    duration: 18100,
+    items: [
+      { title: 'A Light in the Attic', url: 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000' },
+      { title: 'Tipping the Velvet', url: 'https://books.toscrape.com/catalogue/tipping-the-velvet_999' },
+      { title: 'Soumission', url: 'https://books.toscrape.com/catalogue/soumission_998' },
+      { title: 'Sharp Objects', url: 'https://books.toscrape.com/catalogue/sharp-objects_997' },
+      { title: 'Sapiens: A Brief History', url: 'https://books.toscrape.com/catalogue/sapiens_996' },
+      { title: 'The Requiem Red', url: 'https://books.toscrape.com/catalogue/the-requiem-red_995' },
+    ]
+  },
+  {
+    timestamp: '2026-05-10T18:30:00Z',
+    url: 'https://books.toscrape.com',
+    mode: 'test',
+    status: 'completed',
+    totalScraped: 20,
+    duplicates: 1,
+    errors: 0,
+    duration: 52800,
+    items: [
+      { title: 'A Light in the Attic', url: 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000' },
+      { title: 'Tipping the Velvet', url: 'https://books.toscrape.com/catalogue/tipping-the-velvet_999' },
+      { title: 'Soumission', url: 'https://books.toscrape.com/catalogue/soumission_998' },
+      { title: 'Sharp Objects', url: 'https://books.toscrape.com/catalogue/sharp-objects_997' },
+      { title: 'Sapiens: A Brief History', url: 'https://books.toscrape.com/catalogue/sapiens_996' },
+      { title: 'The Requiem Red', url: 'https://books.toscrape.com/catalogue/the-requiem-red_995' },
+      { title: 'The Dirty Little Secrets', url: 'https://books.toscrape.com/catalogue/the-dirty-little-secrets_994' },
+      { title: 'The Coming Woman', url: 'https://books.toscrape.com/catalogue/the-coming-woman_993' },
+      { title: 'The Boys in the Boat', url: 'https://books.toscrape.com/catalogue/the-boys-in-the-boat_992' },
+      { title: 'The Black Maria', url: 'https://books.toscrape.com/catalogue/the-black-maria_991' },
+    ]
+  },
+  {
+    timestamp: '2026-05-10T09:15:00Z',
+    url: 'https://quotes.toscrape.com',
+    mode: 'test',
+    status: 'completed',
+    totalScraped: 10,
+    duplicates: 0,
+    errors: 0,
+    duration: 28800,
+    items: [
+      { title: '"The world as we have created it..."', url: 'https://quotes.toscrape.com/author/Albert-Einstein' },
+      { title: '"It is our choices that show what we truly are."', url: 'https://quotes.toscrape.com/author/J-K-Rowling' },
+      { title: '"There are only two ways to live your life."', url: 'https://quotes.toscrape.com/author/Albert-Einstein' },
+      { title: '"Imperfection is beauty, madness is genius..."', url: 'https://quotes.toscrape.com/author/Marilyn-Monroe' },
+      { title: '"Try not to become a man of success."', url: 'https://quotes.toscrape.com/author/Albert-Einstein' },
+      { title: '"It is better to be hated for what you are..."', url: 'https://quotes.toscrape.com/author/Andre-Gide' },
+      { title: '"I have not failed..."', url: 'https://quotes.toscrape.com/author/Thomas-Edison' },
+      { title: '"A woman is like a tea bag..."', url: 'https://quotes.toscrape.com/author/Eleanor-Roosevelt' },
+      { title: '"A day without sunshine is like, you know, night."', url: 'https://quotes.toscrape.com/author/Steve-Martin' },
+      { title: '"The person, be it gentleman or lady..."', url: 'https://quotes.toscrape.com/author/Jane-Austen' },
+    ]
+  }
+];
+
+function fmtDuration(ms) {
+  if (!ms) return '—';
+  if (ms < 1000) return ms + 'ms';
+  return (ms / 1000).toFixed(1) + 's';
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) +
+    '  ' + d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+}
+
+function statusPill(s) {
+  if (s === 'completed') return '<span class="pill pill-ok">Completed</span>';
+  if (s === 'error') return '<span class="pill pill-err">Error</span>';
+  if (s === 'cancelled') return '<span class="pill pill-part">Cancelled</span>';
+  return '<span class="pill pill-part">' + esc(cap(s)) + '</span>';
+}
+
+function renderStats(rows) {
+  const runs = rows.length;
+  const items = rows.reduce((a, r) => a + (r.totalScraped || 0), 0);
+  const durations = rows.filter(r => r.duration > 0).map(r => r.duration);
+  const avgDur = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+  const ok = rows.filter(r => r.status === 'completed').length;
+  const rate = runs ? Math.round((ok / runs) * 100) : 0;
+
+  document.getElementById('statRuns').textContent = runs;
+  document.getElementById('statItems').textContent = items.toLocaleString();
+  document.getElementById('statDuration').textContent = fmtDuration(Math.round(avgDur));
+  document.getElementById('statSuccess').textContent = rate + '%';
+}
+
+function renderTable(rows) {
+  const wrap = document.getElementById('tableWrap');
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="empty-state">' +
+      '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' +
+      '<p>No scraping history yet.<br>Run your first scrape to see results here.</p></div>';
+    return;
+  }
+
+  let html = '<table><thead><tr>' +
+    '<th>Date</th><th>URL</th><th>Mode</th><th>Status</th>' +
+    '<th>Items</th><th>Dupes</th><th>Errors</th><th>Duration</th><th></th>' +
+    '</tr></thead><tbody>';
+
+  rows.forEach((r, i) => {
+    html += '<tr>' +
+      '<td style="white-space:nowrap;font-size:12px;">' + esc(fmtDate(r.timestamp)) + '</td>' +
+      '<td class="url-cell" title="' + escAttr(r.url) + '">' + esc(r.url) + '</td>' +
+      '<td><span class="mode-badge">' + esc(r.mode || 'css') + '</span></td>' +
+      '<td>' + statusPill(r.status) + '</td>' +
+      '<td>' + (r.totalScraped || 0) + '</td>' +
+      '<td>' + (r.duplicates || 0) + '</td>' +
+      '<td style="color:' + (r.errors > 0 ? 'var(--red)' : 'inherit') + '">' + (r.errors || 0) + '</td>' +
+      '<td style="white-space:nowrap;">' + fmtDuration(r.duration) + '</td>' +
+      '<td><div class="actions-cell">' +
+        '<button class="btn-view" onclick="viewDetail(' + i + ')">View</button>' +
+        '<button class="btn-del" onclick="deleteRun(' + i + ')">Delete</button>' +
+      '</div></td>' +
+      '</tr>';
+  });
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+let _historyData = [];
+
+function deleteRun(idx) {
+  const r = _historyData[idx];
+  if (!r) return;
+  if (!confirm('Delete this run?\n' + r.url + '\n' + fmtDate(r.timestamp))) return;
+  _historyData.splice(idx, 1);
+  renderStats(_historyData);
+  renderTable(_historyData);
+  showToast('Run deleted');
+}
+
+function viewDetail(idx) {
+  const r = _historyData[idx];
+  if (!r) return;
+  const body = document.getElementById('detailBody');
+  const rate = r.totalScraped > 0 ? ((r.totalScraped - (r.errors || 0)) / r.totalScraped * 100).toFixed(0) : '—';
+  const items = r.items || [];
+
+  let itemsHtml = '';
+  if (items.length > 0) {
+    itemsHtml = '<div class="detail-items">' +
+      '<h3>Scraped Data <span class="item-count">' + items.length + ' items</span></h3>' +
+      '<div class="items-scroll"><table class="items-table"><thead><tr>' +
+      '<th>#</th><th>Title</th><th>URL</th><th>Status</th>' +
+      '</tr></thead><tbody>';
+    items.forEach((it, i) => {
+      const shortUrl = (it.url || '').replace(/^https?:\/\//, '').slice(0, 40);
+      itemsHtml += '<tr>' +
+        '<td class="it-idx">' + (i + 1) + '</td>' +
+        '<td class="it-title" title="' + escAttr(it.title || '') + '">' + esc(it.title || '—') + '</td>' +
+        '<td class="it-url"><a href="' + escAttr(it.url || '#') + '" target="_blank" title="' + escAttr(it.url || '') + '">' + esc(shortUrl || '—') + '</a></td>' +
+        '<td><span class="it-pill ' + (it.error ? 'err' : 'ok') + '">' + (it.error ? 'Error' : 'OK') + '</span></td>' +
+        '</tr>';
+    });
+    itemsHtml += '</tbody></table></div></div>';
+  } else {
+    itemsHtml = '<div class="detail-items"><div class="no-items">No item data stored for this run.<br>Re-run the scrape to capture items.</div></div>';
+  }
+
+  body.innerHTML =
+    '<div class="detail-grid">' +
+      '<div class="detail-field full"><label>Target URL</label><div class="val url-val">' + esc(r.url) + '</div></div>' +
+      '<div class="detail-field"><label>Date</label><div class="val">' + esc(fmtDate(r.timestamp)) + '</div></div>' +
+      '<div class="detail-field"><label>Mode</label><div class="val">' + esc(cap(r.mode || 'css')) + '</div></div>' +
+      '<div class="detail-field"><label>Status</label><div class="val">' + statusPill(r.status) + '</div></div>' +
+      '<div class="detail-field"><label>Duration</label><div class="val">' + fmtDuration(r.duration) + '</div></div>' +
+    '</div>' +
+    '<div class="detail-stats">' +
+      '<div class="detail-stat"><div class="ds-val">' + (r.totalScraped || 0) + '</div><div class="ds-lbl">Items</div></div>' +
+      '<div class="detail-stat"><div class="ds-val orange">' + (r.duplicates || 0) + '</div><div class="ds-lbl">Dupes</div></div>' +
+      '<div class="detail-stat"><div class="ds-val red">' + (r.errors || 0) + '</div><div class="ds-lbl">Errors</div></div>' +
+      '<div class="detail-stat"><div class="ds-val green">' + rate + '%</div><div class="ds-lbl">Success</div></div>' +
+    '</div>' +
+    itemsHtml;
+  document.getElementById('detailOverlay').classList.add('on');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('on');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+// Load demo data immediately (newest first)
+_historyData = DEMO_HISTORY.slice().sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+renderStats(_historyData);
+renderTable(_historyData);
+checkEmbed();
+</script>
+
+</body>
+</html>
