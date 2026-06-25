@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Page Scraper</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --font: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --bg: #FAF7F2;
+  --bg2: #f3efe7;
+  --surface: rgba(255,255,255,0.65);
+  --text: #2C2418;
+  --text2: #5a5040;
+  --text3: #8c826e;
+  --border: #e2dac9;
+  --border-soft: rgba(226,218,201,0.45);
+  --accent: #e8d584;
+  --accent-light: #FCF4CB;
+  --accent-lighter: #fefdf5;
+  --accent-text: #6b5c10;
+  --accent-glow: rgba(232,213,132,0.35);
+  --radius: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font) !important; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
+body {
+  font-family: var(--font);
+  background: #FAF7F2;
+  color: var(--text);
+  font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+/* ─── BG GRADIENT + TECH GRID ─── */
+.bg-layer {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+}
+.bg-layer::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 8%, rgba(255,252,235,0.7) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 75%, rgba(255,250,225,0.55) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 45% at 55% 40%, rgba(255,253,240,0.35) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 35% at 75% 15%, rgba(255,252,230,0.3) 0%, transparent 50%);
+}
+.bg-layer::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(210,200,170,0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(210,200,170,0.22) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 30%, black 25%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 30%, black 25%, transparent 70%);
+}
+/* Floating orbs */
+.bg-glow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+.bg-glow .orb { position: absolute; border-radius: 50%; filter: blur(90px); animation: orbFloat 20s ease-in-out infinite; }
+.bg-glow .orb-1 { width: 550px; height: 550px; top: -10%; right: 5%; background: radial-gradient(circle, rgba(255,253,230,0.6) 0%, rgba(255,253,230,0.12) 50%, transparent 70%); animation-duration: 25s; }
+.bg-glow .orb-2 { width: 480px; height: 480px; bottom: 10%; left: -10%; background: radial-gradient(circle, rgba(255,250,220,0.5) 0%, rgba(255,250,220,0.1) 50%, transparent 70%); animation-duration: 30s; animation-delay: -8s; }
+.bg-glow .orb-3 { width: 380px; height: 380px; top: 35%; right: -8%; background: radial-gradient(circle, rgba(255,253,235,0.35) 0%, transparent 65%); animation-duration: 22s; animation-delay: -12s; }
+.bg-glow .dot {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: rgba(220,210,150,0.45);
+  animation: dotDrift 15s ease-in-out infinite;
+}
+.bg-glow .dot-1 { top: 12%; left: 18%; animation-duration: 18s; }
+.bg-glow .dot-2 { top: 25%; right: 22%; animation-duration: 14s; animation-delay: -3s; width: 4px; height: 4px; background: rgba(232,213,132,0.3); }
+.bg-glow .dot-3 { bottom: 30%; left: 35%; animation-duration: 20s; animation-delay: -7s; }
+.bg-glow .dot-4 { top: 55%; right: 40%; animation-duration: 16s; animation-delay: -5s; width: 2px; height: 2px; background: rgba(220,210,150,0.3); }
+.bg-glow .dot-5 { bottom: 18%; right: 15%; animation-duration: 22s; animation-delay: -10s; width: 4px; height: 4px; background: rgba(232,213,132,0.25); }
+.bg-glow .dot-6 { top: 8%; left: 60%; animation-duration: 19s; animation-delay: -4s; }
+.bg-glow .dot-7 { bottom: 40%; left: 12%; animation-duration: 17s; animation-delay: -9s; width: 3px; height: 3px; }
+.bg-glow .dot-8 { top: 70%; right: 28%; animation-duration: 21s; animation-delay: -2s; width: 2px; height: 2px; background: rgba(200,180,100,0.2); }
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(30px, -40px) scale(1.05); }
+  50% { transform: translate(-20px, 20px) scale(0.95); }
+  75% { transform: translate(15px, 30px) scale(1.02); }
+}
+@keyframes dotDrift {
+  0%, 100% { transform: translate(0, 0); opacity: 0.4; }
+  25% { transform: translate(15px, -20px); opacity: 0.7; }
+  50% { transform: translate(-10px, 10px); opacity: 0.3; }
+  75% { transform: translate(8px, 15px); opacity: 0.6; }
+}
+
+/* ─── Disable hover during scroll to prevent flicker ─── */
+body.is-scrolling * { pointer-events: none !important; }
+
+/* ─── REVEAL (for non-card elements) ─── */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-delay-1 { transition-delay: 0.15s; }
+.reveal-delay-2 { transition-delay: 0.30s; }
+.reveal-delay-3 { transition-delay: 0.45s; }
+
+/* ─── NAV ─── */
+nav {
+  height: 56px; display: flex; align-items: center; padding: 0 32px;
+  background: rgba(250,247,242,0.75); backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--border-soft);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-inner { display: flex; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; }
+.nav-brand {
+  font-family: var(--font-display) !important; font-size: 17px; color: var(--text);
+  text-decoration: none; letter-spacing: -0.3px; transition: opacity 0.2s;
+}
+.nav-brand:hover { opacity: 0.7; }
+.nav-back {
+  font-size: 12px; font-weight: 500; color: var(--text3); text-decoration: none;
+  margin-left: auto; padding: 6px 16px; border: 1px solid var(--border-soft);
+  border-radius: 8px; transition: all 0.2s; backdrop-filter: blur(8px);
+}
+.nav-back:hover { border-color: var(--accent); background: var(--accent-lighter); color: var(--accent-text); }
+
+/* ─── HERO ─── */
+.hero { max-width: 1200px; margin: 0 auto; padding: 40px 32px 56px; position: relative; z-index: 1; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent-light); color: var(--accent-text);
+  font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase;
+  padding: 7px 16px; border-radius: 20px; margin-bottom: 20px;
+  border: 1px solid rgba(232,213,132,0.3);
+}
+.hero-badge .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: #2C2418; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.hero h1 {
+  font-family: var(--font-display) !important; font-size: 44px; font-weight: 400;
+  letter-spacing: -1.2px; line-height: 1.15; margin-bottom: 16px; color: var(--text);
+}
+.hero-desc { font-size: 16px; color: var(--text2); max-width: 640px; line-height: 1.75; margin-bottom: 36px; }
+
+/* ─── FEATURES ─── */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 720px; }
+.feature-card {
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: var(--radius); padding: 20px;
+  backdrop-filter: blur(12px);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative; overflow: hidden;
+}
+.feature-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.feature-card:hover { transform: translateY(-3px); border-color: rgba(232,213,132,0.4); box-shadow: 0 8px 24px rgba(44,36,24,0.06); }
+.feature-card:hover::after { opacity: 1; }
+.feature-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-light) 0%, rgba(232,213,132,0.18) 100%);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 14px;
+  border: 1px solid rgba(232,213,132,0.25);
+}
+.feature-icon svg {
+  width: 20px; height: 20px; stroke: var(--accent-text); stroke-width: 1.8;
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.feature-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.feature-card p { font-size: 12px; color: var(--text3); line-height: 1.5; }
+
+/* ─── TECH PILLS ─── */
+.tech-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; max-width: 720px; }
+.tech-pill {
+  font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 20px;
+  background: var(--accent-light); color: var(--accent-text); letter-spacing: 0.02em;
+  border: 1px solid rgba(232,213,132,0.3); transition: all 0.2s;
+}
+.tech-pill:hover { transform: translateY(-1px); box-shadow: 0 2px 8px var(--accent-glow); }
+
+/* ─── SHOWCASE SECTION ─── */
+.preview-section {
+  max-width: 1200px; margin: 0 auto; padding: 0 32px 48px;
+  position: relative; z-index: 1;
+  overflow: hidden; /* prevent horizontal scrollbar from slide-in animation */
+}
+.preview-heading {
+  font-family: var(--font-display); font-size: 26px; font-weight: 400;
+  color: var(--text); letter-spacing: -0.5px; margin-bottom: 6px;
+}
+.preview-sub {
+  font-size: 13px; color: var(--text3); margin-bottom: 24px; line-height: 1.6;
+}
+
+/* ─── SHOWCASE GRID — 4 columns, slide-in from right ─── */
+.showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.showcase-card {
+  border-radius: 14px; overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(210,200,180,0.5);
+  box-shadow: 0 2px 8px rgba(44,36,24,0.05), 0 8px 24px rgba(44,36,24,0.07);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease, border-color 0.5s ease;
+  position: relative;
+  /* Start invisible & off-screen right — animation triggered by JS */
+  opacity: 0;
+  transform: translateX(calc(100vw));
+}
+/* Staggered delays */
+.showcase-card:nth-child(1) { --slide-delay: 0s; }
+.showcase-card:nth-child(2) { --slide-delay: 0.15s; }
+.showcase-card:nth-child(3) { --slide-delay: 0.30s; }
+.showcase-card:nth-child(4) { --slide-delay: 0.45s; }
+
+/* Animation plays when .slide-in class is added by IntersectionObserver */
+.showcase-card.slide-in {
+  animation: cardSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--slide-delay);
+}
+@keyframes cardSlideIn {
+  from { opacity: 0; transform: translateX(calc(100vw)); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Hover — lift card */
+.showcase-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(44,36,24,0.06), 0 20px 48px rgba(44,36,24,0.08);
+  border-color: rgba(232,213,132,0.5);
+  z-index: 2;
+}
+
+/* Chrome titlebar dots */
+.showcase-card-chrome {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 14px; border-bottom: 1px solid rgba(226,218,201,0.4);
+  background: rgba(235,228,215,0.95);
+}
+.sc-dot { width: 8px; height: 8px; border-radius: 50%; }
+.sc-dot:nth-child(1) { background: #f87171; }
+.sc-dot:nth-child(2) { background: #fbbf24; }
+.sc-dot:nth-child(3) { background: #34d399; }
+
+/* Card image body */
+.showcase-card-body {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #faf7f2 0%, #f3efe7 100%);
+  cursor: pointer;
+}
+.showcase-card-body img {
+  width: 100%; display: block;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Hover — image scales up */
+.showcase-card:hover .showcase-card-body img {
+  transform: scale(1.05);
+}
+
+/* Placeholder when image fails to load */
+.showcase-card-placeholder {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; color: var(--text3); font-size: 12px; padding: 24px;
+}
+.showcase-card-placeholder svg {
+  width: 36px; height: 36px; stroke: var(--border); stroke-width: 1.2;
+  fill: none; margin-bottom: 8px;
+}
+
+/* Card info section */
+.showcase-card-info {
+  padding: 14px 16px 16px;
+}
+.showcase-card-title {
+  font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;
+}
+.showcase-card-desc {
+  font-size: 11.5px; color: var(--text3); line-height: 1.5; margin-bottom: 10px;
+}
+.showcase-card-tag {
+  display: inline-block; font-size: 9px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.8px; padding: 3px 8px; border-radius: 6px;
+  background: var(--accent-light); color: var(--accent-text);
+  border: 1px solid rgba(232,213,132,0.3);
+}
+
+/* ─── LIGHTBOX ─── */
+.lightbox-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: rgba(44,36,24,0.85); backdrop-filter: blur(8px);
+  align-items: center; justify-content: center;
+  opacity: 0; transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+.lightbox-overlay.on { display: flex; }
+.lightbox-overlay.visible { opacity: 1; }
+.lightbox-spinner {
+  position: absolute; width: 28px; height: 28px;
+  border: 3px solid rgba(255,255,255,0.15);
+  border-top-color: #2C2418;
+  border-radius: 50%;
+  animation: lbSpin 0.5s linear infinite;
+}
+@keyframes lbSpin { to { transform: rotate(360deg); } }
+.lightbox-img {
+  max-width: 90vw; max-height: 88vh;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  opacity: 0; transform: scale(0.92);
+  transition: opacity 0.5s cubic-bezier(0.16,1,0.3,1), transform 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.lightbox-img.loaded { opacity: 1; transform: scale(1); }
+.lightbox-close {
+  position: absolute; top: 20px; right: 24px;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s; backdrop-filter: blur(6px);
+}
+.lightbox-close:hover { background: rgba(255,255,255,0.25); transform: scale(1.1); }
+
+/* ─── DIVIDER ─── */
+.section-divider { max-width: 1200px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 1; }
+.section-divider hr { border: none; border-top: 1px solid var(--border-soft); }
+
+/* ─── CTA SECTION ─── */
+.cta-section {
+  max-width: 1200px; margin: 0 auto; padding: 48px 32px 64px;
+  position: relative; z-index: 1;
+}
+.cta-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 40px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.7) 0%, rgba(250,247,242,0.5) 100%);
+  border: 1px solid var(--border-soft); border-radius: 20px;
+  padding: 36px 44px; backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px rgba(44,36,24,0.04);
+  transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+}
+.cta-card:hover { border-color: rgba(232,213,132,0.4); box-shadow: 0 8px 32px rgba(44,36,24,0.06); }
+.cta-left { flex: 1; }
+.cta-title { font-family: var(--font-display); font-size: 22px; color: var(--text); margin-bottom: 8px; letter-spacing: -0.3px; }
+.cta-desc { font-size: 13px; color: var(--text2); line-height: 1.6; max-width: 460px; }
+.cta-highlights { display: flex; gap: 20px; margin-top: 16px; }
+.cta-hl { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text3); }
+.cta-hl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+.cta-btn {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 16px 36px; border-radius: 14px; flex-shrink: 0;
+  background: linear-gradient(135deg, #FCF4CB 0%, #f5e88a 100%);
+  color: #5a4d0e; font-size: 15px; font-weight: 600;
+  text-decoration: none; letter-spacing: -0.2px;
+  border: 1px solid rgba(245,232,138,0.6);
+  box-shadow: 0 4px 20px rgba(245,232,138,0.3), 0 2px 8px rgba(44,36,24,0.04);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative; overflow: hidden;
+}
+.cta-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, transparent 60%);
+  opacity: 0; transition: opacity 0.35s;
+}
+.cta-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 8px 32px var(--accent-glow), 0 4px 16px rgba(44,36,24,0.08);
+}
+.cta-btn:hover::before { opacity: 1; }
+.cta-arrow { display: inline-flex; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); font-size: 18px; }
+.cta-btn:hover .cta-arrow { transform: translateX(4px); }
+.cta-btn-secondary {
+  background: rgba(255,255,255,0.7);
+  color: var(--text);
+  border-color: var(--border-soft);
+  box-shadow: 0 2px 8px rgba(44,36,24,0.04);
+}
+.cta-btn-secondary:hover {
+  background: rgba(255,255,255,0.9);
+  border-color: var(--border);
+}
+
+/* ─── FOOTER ─── */
+footer {
+  text-align: center; padding: 24px; font-size: 12px; color: var(--text3);
+  border-top: 1px solid var(--border-soft); background: rgba(250,247,242,0.6);
+}
+footer a { color: var(--accent-text); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 1024px) {
+  .showcase-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .hero { padding: 48px 20px 36px; }
+  .hero h1 { font-size: 30px; }
+  .features { grid-template-columns: 1fr; }
+  .preview-section { padding: 0 20px 36px; }
+  .showcase-grid { grid-template-columns: 1fr; }
+  .cta-card { flex-direction: column; text-align: center; padding: 28px 24px; gap: 24px; }
+  .cta-highlights { justify-content: center; }
+  .cta-desc { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="bg-glow">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+  <div class="dot dot-1"></div><div class="dot dot-2"></div><div class="dot dot-3"></div><div class="dot dot-4"></div>
+  <div class="dot dot-5"></div><div class="dot dot-6"></div><div class="dot dot-7"></div><div class="dot dot-8"></div>
+</div>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/web-scraper-showcase.html">Web Page Scraper</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="reveal" style="margin-bottom:14px;"><div class="hero-badge"><span class="pulse-dot"></span> Standalone Tool</div></div>
+  <h1 class="reveal reveal-delay-1">Web Page Scraper</h1>
+  <p class="hero-desc reveal reveal-delay-2">
+    Configurable web extraction tool that scrapes any website using CSS selectors.
+    Supports general websites and specialized help desk platforms, paginating through
+    page archives to collect content, metadata, and attachments — all exported as
+    structured JSON ready for downstream AI pipelines.
+  </p>
+  <div class="features">
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg></div>
+      <h3>CSS Selector Engine</h3>
+      <p>Define custom selectors for items, titles, links, and content — works on any site.</p>
+    </div>
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon"><svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
+      <h3>Auto Pagination</h3>
+      <p>Follows next-page links automatically with loop detection and configurable limits.</p>
+    </div>
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+      <h3>Detail Extraction</h3>
+      <p>Navigates into each item's detail page to capture full content and attachments.</p>
+    </div>
+  </div>
+  <div class="tech-row reveal">
+    <span class="tech-pill">Playwright</span>
+    <span class="tech-pill">Node.js</span>
+    <span class="tech-pill">CSS Selectors</span>
+    <span class="tech-pill">Auto-detect</span>
+    <span class="tech-pill">Deduplication</span>
+    <span class="tech-pill">Rate Limiting</span>
+    <span class="tech-pill">UA Rotation</span>
+    <span class="tech-pill">Proxy Pool</span>
+    <span class="tech-pill">Incremental</span>
+    <span class="tech-pill">JSON / CSV</span>
+  </div>
+</div>
+
+<div class="preview-section">
+  <h2 class="preview-heading reveal">Application Preview</h2>
+  <p class="preview-sub reveal">Full-featured scraping dashboard with real-time monitoring, history analytics, and scheduled automation.</p>
+
+  <div class="showcase-grid" id="showcaseGrid">
+    <!-- Card 1: Scraper Dashboard -->
+    <div class="showcase-card">
+      <div class="showcase-card-chrome">
+        <span class="sc-dot"></span><span class="sc-dot"></span><span class="sc-dot"></span>
+      </div>
+      <div class="showcase-card-body" onclick="openLightbox(this)">
+        <img src="scraper-preview.png" alt="Scraper main interface" onerror="this.outerHTML='<div class=showcase-card-placeholder><svg viewBox=&quot;0 0 24 24&quot;><rect x=&quot;3&quot; y=&quot;3&quot; width=&quot;18&quot; height=&quot;18&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><circle cx=&quot;8.5&quot; cy=&quot;8.5&quot; r=&quot;1.5&quot;/><polyline points=&quot;21 15 16 10 5 21&quot;/></svg>scraper-preview.png</div>'">
+      </div>
+      <div class="showcase-card-info">
+        <div class="showcase-card-title">Scraper Dashboard</div>
+        <div class="showcase-card-desc">Configure selectors, launch crawls, and monitor progress in real time.</div>
+        <span class="showcase-card-tag">Main</span>
+      </div>
+    </div>
+
+    <!-- Card 2: History & Analytics -->
+    <div class="showcase-card">
+      <div class="showcase-card-chrome">
+        <span class="sc-dot"></span><span class="sc-dot"></span><span class="sc-dot"></span>
+      </div>
+      <div class="showcase-card-body" onclick="openLightbox(this)">
+        <img src="history-preview.png" alt="History page" onerror="this.outerHTML='<div class=showcase-card-placeholder><svg viewBox=&quot;0 0 24 24&quot;><rect x=&quot;3&quot; y=&quot;3&quot; width=&quot;18&quot; height=&quot;18&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><circle cx=&quot;8.5&quot; cy=&quot;8.5&quot; r=&quot;1.5&quot;/><polyline points=&quot;21 15 16 10 5 21&quot;/></svg>history-preview.png</div>'">
+      </div>
+      <div class="showcase-card-info">
+        <div class="showcase-card-title">History &amp; Analytics</div>
+        <div class="showcase-card-desc">Browse past scrape runs with timing charts, success rates, and filterable logs.</div>
+        <span class="showcase-card-tag">Analytics</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Scheduled Tasks -->
+    <div class="showcase-card">
+      <div class="showcase-card-chrome">
+        <span class="sc-dot"></span><span class="sc-dot"></span><span class="sc-dot"></span>
+      </div>
+      <div class="showcase-card-body" onclick="openLightbox(this)">
+        <img src="schedule-preview.png" alt="Schedule page" onerror="this.outerHTML='<div class=showcase-card-placeholder><svg viewBox=&quot;0 0 24 24&quot;><rect x=&quot;3&quot; y=&quot;3&quot; width=&quot;18&quot; height=&quot;18&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><circle cx=&quot;8.5&quot; cy=&quot;8.5&quot; r=&quot;1.5&quot;/><polyline points=&quot;21 15 16 10 5 21&quot;/></svg>schedule-preview.png</div>'">
+      </div>
+      <div class="showcase-card-info">
+        <div class="showcase-card-title">Scheduled Tasks</div>
+        <div class="showcase-card-desc">Set up recurring scrapes with cron expressions, email alerts, and auto-export.</div>
+        <span class="showcase-card-tag">Automation</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Scraped Data -->
+    <div class="showcase-card">
+      <div class="showcase-card-chrome">
+        <span class="sc-dot"></span><span class="sc-dot"></span><span class="sc-dot"></span>
+      </div>
+      <div class="showcase-card-body" onclick="openLightbox(this)">
+        <img src="data-preview.png" alt="Scraped data view" onerror="this.outerHTML='<div class=showcase-card-placeholder><svg viewBox=&quot;0 0 24 24&quot;><rect x=&quot;3&quot; y=&quot;3&quot; width=&quot;18&quot; height=&quot;18&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><circle cx=&quot;8.5&quot; cy=&quot;8.5&quot; r=&quot;1.5&quot;/><polyline points=&quot;21 15 16 10 5 21&quot;/></svg>data-preview.png</div>'">
+      </div>
+      <div class="showcase-card-info">
+        <div class="showcase-card-title">Scraped Data</div>
+        <div class="showcase-card-desc">Preview, search, and export collected data as structured JSON or CSV.</div>
+        <span class="showcase-card-tag">Results</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-divider reveal"><hr></div>
+
+<div class="cta-section">
+  <div class="cta-card reveal">
+    <div class="cta-left">
+      <div class="cta-title">Ready to try it?</div>
+      <div class="cta-desc">Launch the scraper app, load an example preset, and run a test crawl in under 30 seconds. No setup required.</div>
+      <div class="cta-highlights">
+        <span class="cta-hl"><span class="cta-hl-dot"></span> Built-in examples</span>
+        <span class="cta-hl"><span class="cta-hl-dot"></span> Pause &amp; resume</span>
+        <span class="cta-hl"><span class="cta-hl-dot"></span> JSON &amp; CSV export</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:14px; flex-shrink:0;">
+      <a class="cta-btn" href="/demo/">
+        <span class="cta-btn-text">Try Live Demo</span>
+        <span class="cta-arrow">→</span>
+      </a>
+      <a class="cta-btn cta-btn-secondary" href="/app/">
+        <span class="cta-btn-text">Open Full App</span>
+        <span class="cta-arrow">→</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<footer><a href="/web-scraper-showcase.html">GuoJin Wu</a> &middot; 2026</footer>
+
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox-spinner" id="lbSpinner"></div>
+  <img class="lightbox-img" id="lbImg">
+  <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+</div>
+
+<script>
+/* ─── Disable pointer events during scroll to prevent hover flicker ─── */
+let _scrollTimer;
+window.addEventListener('scroll', () => {
+  document.body.classList.add('is-scrolling');
+  clearTimeout(_scrollTimer);
+  _scrollTimer = setTimeout(() => document.body.classList.remove('is-scrolling'), 150);
+}, { passive: true });
+
+/* ─── Reveal observer (hero text, features, etc.) ─── */
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); }
+  });
+}, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+/* ─── Showcase card slide-in observer ─── */
+const gridEl = document.getElementById('showcaseGrid');
+const cards = gridEl.querySelectorAll('.showcase-card');
+let cardsTriggered = false;
+
+const cardObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting && !cardsTriggered) {
+      cardsTriggered = true;
+      cards.forEach(c => c.classList.add('slide-in'));
+      cardObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+cardObs.observe(gridEl);
+
+/* ─── Lightbox ─── */
+function openLightbox(bodyEl) {
+  const img = bodyEl.querySelector('img');
+  if (!img) return;
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const spinner = document.getElementById('lbSpinner');
+  lbImg.classList.remove('loaded');
+  spinner.style.display = 'block';
+  lb.classList.add('on');
+  requestAnimationFrame(() => lb.classList.add('visible'));
+  lbImg.onload = () => { spinner.style.display = 'none'; lbImg.classList.add('loaded'); };
+  lbImg.src = img.src;
+}
+function closeLightbox() {
+  const lb = document.getElementById('lightbox');
+  lb.classList.remove('visible');
+  setTimeout(() => { lb.classList.remove('on'); document.getElementById('lbImg').src = ''; }, 300);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+
+</body>
+</html>

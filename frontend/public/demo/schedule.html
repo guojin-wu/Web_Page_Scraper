@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scheduled Scraping — Web Page Scraper (Demo)</title>
+<link rel="icon" type="image/svg+xml" href="../scraper/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  .page-wrap { max-width:900px; margin:0 auto; padding:28px 24px; }
+
+  /* --- HEADER --- */
+  .page-header { margin-bottom:24px; }
+  .page-header h1 {
+    font-family:var(--font-display); font-size:26px; font-weight:400;
+    color:var(--text); letter-spacing:-0.5px; margin-bottom:4px;
+  }
+  .page-header p { font-size:13px; color:var(--text3); }
+
+  /* --- COLLAPSIBLE FORM CARD --- */
+  .form-card {
+    background:var(--surface);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    backdrop-filter:blur(12px);
+    transition:border-color 0.25s;
+    margin-bottom:20px;
+    overflow:hidden;
+  }
+  .form-card:hover { border-color:rgba(232,213,132,0.4); }
+  .form-card-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 22px; cursor:pointer; user-select:none;
+  }
+  .form-card-header h2 {
+    font-family:var(--font-display); font-size:18px; font-weight:400;
+    color:var(--text); margin:0;
+  }
+  .form-card-toggle {
+    width:24px; height:24px; stroke:var(--text3); fill:none; stroke-width:1.8;
+    transition:transform 0.25s;
+  }
+  .form-card.collapsed .form-card-toggle { transform:rotate(-90deg); }
+  .form-card-body {
+    padding:0 22px 20px;
+    transition:max-height 0.3s ease, opacity 0.2s;
+    max-height:600px; opacity:1; overflow:hidden;
+  }
+  .form-card.collapsed .form-card-body {
+    max-height:0; opacity:0; padding-top:0; padding-bottom:0;
+  }
+
+  /* --- MODE SELECT --- */
+  .mode-select {
+    width:100%; background:rgba(255,255,255,0.5);
+    border:1px solid var(--border-soft); border-radius:10px;
+    color:var(--text); font-family:var(--font); font-size:13px; font-weight:500;
+    padding:8px 12px; outline:none; transition:all 0.2s;
+    cursor:pointer; appearance:none; -webkit-appearance:none;
+    backdrop-filter:blur(8px);
+    background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%238c826e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center;
+  }
+  .mode-select:focus { border-color:var(--accent); background-color:rgba(255,255,255,0.8); box-shadow:0 0 0 3px var(--accent-glow); }
+
+  .field-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .form-actions { margin-top:18px; display:flex; gap:8px; }
+
+  /* --- PRESETS --- */
+  .preset-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .preset-chip {
+    font-family:var(--font); font-size:11px; font-weight:500;
+    color:var(--text2); background:var(--bg2);
+    border:1px solid var(--border-soft); border-radius:8px;
+    padding:4px 10px; cursor:pointer; transition:all 0.2s;
+  }
+  .preset-chip:hover { border-color:var(--accent); color:var(--accent-text); background:var(--accent-lighter); }
+
+  /* --- TASK LIST --- */
+  .tasks-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .tasks-header h2 {
+    font-family:var(--font-display); font-size:18px; font-weight:400;
+    color:var(--text); margin:0;
+  }
+  .tasks-count {
+    font-size:11px; font-weight:600; color:var(--text3);
+    background:var(--bg2); border-radius:12px; padding:2px 10px;
+  }
+  .btn-clear-all {
+    font-family:var(--font); font-size:11px; font-weight:500;
+    color:var(--text3); background:none; border:1px solid var(--border-soft);
+    border-radius:8px; padding:4px 10px; cursor:pointer; transition:all 0.2s;
+  }
+  .btn-clear-all:hover { border-color:#c44; color:#c44; }
+
+  /* --- TASK CARD --- */
+  .task-card {
+    background:var(--surface);
+    border:1px solid var(--border-soft);
+    border-radius:var(--radius);
+    padding:16px 20px;
+    backdrop-filter:blur(12px);
+    transition:border-color 0.25s;
+    margin-bottom:10px;
+  }
+  .task-card:hover { border-color:rgba(232,213,132,0.4); }
+  .task-card-top {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .task-url {
+    font-size:13px; font-weight:600; color:var(--text);
+    max-width:70%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .task-actions { display:flex; gap:6px; align-items:center; }
+  .btn-delete {
+    font-family:var(--font); font-size:11px; font-weight:500;
+    color:var(--text3); background:none; border:1px solid var(--border-soft);
+    border-radius:8px; padding:3px 10px; cursor:pointer; transition:all 0.2s;
+  }
+  .btn-delete:hover { border-color:#c44; color:#c44; }
+
+  .task-meta {
+    display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--text3);
+    margin-bottom:6px;
+  }
+  .task-meta span { display:inline-flex; align-items:center; gap:4px; }
+  .task-meta strong { font-weight:600; color:var(--text2); }
+
+  .status-badge {
+    display:inline-block; font-size:10px; font-weight:600;
+    padding:2px 8px; border-radius:20px; text-transform:uppercase; letter-spacing:0.3px;
+  }
+  .badge-active { background:rgba(90,154,106,0.12); color:var(--green); }
+
+  .task-selectors {
+    font-size:11px; color:var(--text3); margin-top:4px;
+    font-family:var(--font-mono, monospace);
+    opacity:0.7;
+  }
+
+  /* --- EMPTY STATE --- */
+  .empty-state {
+    text-align:center; padding:40px 16px; color:var(--text3); font-size:13px;
+  }
+  .empty-state svg {
+    width:44px; height:44px; stroke:var(--border); stroke-width:1.2;
+    fill:none; margin-bottom:12px; display:block; margin-left:auto; margin-right:auto;
+  }
+
+  /* DEMO BADGE */
+  .demo-badge {
+    font-size:9px; font-weight:700; color:var(--accent-text);
+    background:var(--accent-light); border:1px solid rgba(232,213,132,0.3);
+    padding:3px 10px; border-radius:8px; letter-spacing:0.8px;
+    margin-left:12px; text-transform:uppercase;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="../index.html">Web Page Scraper</a>
+  <span class="demo-badge">DEMO MODE</span>
+  <div class="nav-tabs">
+    <a class="nav-tab" href="index.html"><svg viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg> Scraper</a>
+    <a class="nav-tab" href="history.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> History</a>
+    <a class="nav-tab active" href="schedule.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Schedule</a>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <div class="page-header">
+    <h1>Scheduled Scraping</h1>
+    <p>Create and manage multiple automated scraping tasks that run on recurring intervals.</p>
+  </div>
+
+  <!-- CREATE FORM (collapsible) -->
+  <div class="form-card" id="formCard">
+    <div class="form-card-header" onclick="toggleForm()">
+      <h2>Create New Task</h2>
+      <svg class="form-card-toggle" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="form-card-body">
+      <div class="section-label">Target</div>
+      <div class="field">
+        <label>URL</label>
+        <input type="url" id="schedUrl" placeholder="https://example.com/blog">
+      </div>
+
+      <div class="section-label">Quick-fill Presets</div>
+      <div class="preset-chips" id="presetChips">
+        <span class="preset-chip" data-url="https://books.toscrape.com" data-item=".product_pod" data-title="h3 a" data-link="h3 a" data-page=".next a">Books</span>
+        <span class="preset-chip" data-url="https://quotes.toscrape.com" data-item=".quote" data-title=".text" data-link=".author a" data-page=".next a">Quotes</span>
+        <span class="preset-chip" data-url="https://news.ycombinator.com" data-item=".athing" data-title=".titleline a" data-link=".titleline a" data-page=".morelink">Hacker News</span>
+        <span class="preset-chip" data-url="https://github.com/trending" data-item="article.Box-row" data-title="h2 a" data-link="h2 a" data-page="">GitHub Trending</span>
+      </div>
+
+      <div class="section-label">Interval</div>
+      <div class="field">
+        <select class="mode-select" id="schedInterval">
+          <option value="15">Every 15 minutes</option>
+          <option value="30">Every 30 minutes</option>
+          <option value="60" selected>Every 1 hour</option>
+          <option value="120">Every 2 hours</option>
+          <option value="360">Every 6 hours</option>
+          <option value="720">Every 12 hours</option>
+          <option value="1440">Every 24 hours</option>
+        </select>
+      </div>
+
+      <div class="section-label">Selectors</div>
+      <div class="field">
+        <label>Item Selector</label>
+        <input type="text" id="schedItem" placeholder=".product, .item, article">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Title Selector</label>
+          <input type="text" id="schedTitle" placeholder="h2 a, .title">
+        </div>
+        <div class="field">
+          <label>Link Selector</label>
+          <input type="text" id="schedLink" placeholder="a, h2 a">
+        </div>
+      </div>
+      <div class="field">
+        <label>Pagination Selector</label>
+        <input type="text" id="schedPage" placeholder=".next a, .pagination a:last-child">
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-go" id="btnCreate" onclick="createTask()">Create Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TASK LIST -->
+  <div class="tasks-header" id="tasksHeader" style="display:none;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <h2>Active Tasks</h2>
+      <span class="tasks-count" id="tasksCount">0</span>
+    </div>
+    <button class="btn-clear-all" onclick="clearAllTasks()">Clear All</button>
+  </div>
+  <div id="taskList"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Shared utilities (inline) ───
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg, duration) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.className = 'toast on';
+  setTimeout(() => t.className = 'toast', duration || 3500);
+}
+function checkEmbed() {
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.body.classList.add('embed');
+  }
+}
+
+// ─── Local task state ───
+let localIdCounter = 100;
+let localTasks = [
+  {
+    id: '1',
+    url: 'https://books.toscrape.com',
+    intervalMs: 720 * 60000,
+    createdAt: '2026-05-10T08:00:00Z',
+    nextRun: new Date(Date.now() + 4 * 3600000).toISOString(),
+    lastRun: new Date(Date.now() - 8 * 3600000).toISOString(),
+    status: 'active',
+    selectors: {
+      item: '.product_pod',
+      title: 'h3 a',
+      link: 'h3 a',
+      pagination: '.next a'
+    }
+  },
+  {
+    id: '2',
+    url: 'https://news.ycombinator.com',
+    intervalMs: 1440 * 60000,
+    createdAt: '2026-05-09T12:00:00Z',
+    nextRun: new Date(Date.now() + 12 * 3600000).toISOString(),
+    lastRun: new Date(Date.now() - 12 * 3600000).toISOString(),
+    status: 'active',
+    selectors: {
+      item: '.athing',
+      title: '.titleline a',
+      link: '.titleline a',
+      pagination: '.morelink'
+    }
+  }
+];
+
+// --- Collapsible form ---
+function toggleForm() {
+  document.getElementById('formCard').classList.toggle('collapsed');
+}
+
+// --- Preset chips ---
+document.getElementById('presetChips').addEventListener('click', e => {
+  const chip = e.target.closest('.preset-chip');
+  if (!chip) return;
+  document.getElementById('schedUrl').value = chip.dataset.url || '';
+  document.getElementById('schedItem').value = chip.dataset.item || '';
+  document.getElementById('schedTitle').value = chip.dataset.title || '';
+  document.getElementById('schedLink').value = chip.dataset.link || '';
+  document.getElementById('schedPage').value = chip.dataset.page || '';
+  showToast('Preset loaded');
+});
+
+// --- Helpers ---
+function fmtInterval(mins) {
+  if (mins < 60) return mins + ' min';
+  if (mins < 1440) return (mins / 60) + ' hr';
+  return (mins / 1440) + ' day';
+}
+
+function truncUrl(url, max) {
+  if (!url) return '--';
+  if (url.length <= max) return url;
+  return url.slice(0, max - 3) + '...';
+}
+
+function fmtTime(iso) {
+  if (!iso) return '--';
+  return new Date(iso).toLocaleString();
+}
+
+// --- Render task list ---
+function renderTasks(tasks) {
+  const listEl = document.getElementById('taskList');
+  const headerEl = document.getElementById('tasksHeader');
+  const countEl = document.getElementById('tasksCount');
+  const formCard = document.getElementById('formCard');
+
+  if (!tasks || tasks.length === 0) {
+    headerEl.style.display = 'none';
+    listEl.innerHTML =
+      '<div class="empty-state">' +
+        '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>' +
+        '<line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>' +
+        '<line x1="3" y1="10" x2="21" y2="10"/></svg>' +
+        '<p>No scheduled tasks.<br>Create one above to start automated scraping.</p>' +
+      '</div>';
+    formCard.classList.remove('collapsed');
+    return;
+  }
+
+  headerEl.style.display = 'flex';
+  countEl.textContent = tasks.length;
+
+  // Collapse form if tasks exist
+  if (tasks.length > 0 && !formCard.dataset.userOpened) {
+    formCard.classList.add('collapsed');
+  }
+
+  let html = '';
+  tasks.forEach(t => {
+    const intervalMins = Math.round((t.intervalMs || 0) / 60000);
+    const selectors = t.selectors || {};
+    const selParts = [];
+    if (selectors.item) selParts.push('item: ' + selectors.item);
+    if (selectors.title) selParts.push('title: ' + selectors.title);
+    if (selectors.link) selParts.push('link: ' + selectors.link);
+    if (selectors.pagination) selParts.push('page: ' + selectors.pagination);
+
+    html +=
+      '<div class="task-card">' +
+        '<div class="task-card-top">' +
+          '<span class="task-url" title="' + esc(t.url || '') + '">' + esc(truncUrl(t.url, 60)) + '</span>' +
+          '<div class="task-actions">' +
+            '<span class="status-badge badge-active">' + esc(t.status || 'Active') + '</span>' +
+            '<button class="btn-delete" onclick="deleteTask(\'' + esc(t.id) + '\')">Delete</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="task-meta">' +
+          '<span>Interval: <strong>' + esc(fmtInterval(intervalMins)) + '</strong></span>' +
+          '<span>Next run: <strong>' + esc(fmtTime(t.nextRun)) + '</strong></span>' +
+          '<span>Last run: <strong>' + esc(fmtTime(t.lastRun)) + '</strong></span>' +
+        '</div>' +
+        (selParts.length ? '<div class="task-selectors">' + esc(selParts.join(' | ')) + '</div>' : '') +
+      '</div>';
+  });
+  listEl.innerHTML = html;
+}
+
+// --- Create task ---
+function createTask() {
+  const url = document.getElementById('schedUrl').value.trim();
+  if (!url) { showToast('Please enter a URL'); return; }
+
+  const intervalMinutes = parseInt(document.getElementById('schedInterval').value);
+
+  const localTask = {
+    id: String(localIdCounter++),
+    url: url,
+    intervalMs: intervalMinutes * 60000,
+    createdAt: new Date().toISOString(),
+    nextRun: new Date(Date.now() + intervalMinutes * 60000).toISOString(),
+    lastRun: null,
+    status: 'active',
+    selectors: {
+      item: document.getElementById('schedItem').value.trim() || 'article',
+      title: document.getElementById('schedTitle').value.trim() || 'h2, h3, .title',
+      link: document.getElementById('schedLink').value.trim() || 'a[href]',
+      pagination: document.getElementById('schedPage').value.trim() || 'a[rel="next"]'
+    }
+  };
+
+  localTasks.push(localTask);
+  clearFormFields();
+  renderTasks(localTasks);
+  showToast('Task created (demo mode)');
+}
+
+// --- Delete single task ---
+function deleteTask(id) {
+  localTasks = localTasks.filter(t => t.id !== id);
+  renderTasks(localTasks);
+  showToast('Task removed');
+}
+
+// --- Clear all tasks ---
+function clearAllTasks() {
+  localTasks = [];
+  renderTasks(localTasks);
+  showToast('All tasks cleared');
+}
+
+function clearFormFields() {
+  document.getElementById('schedUrl').value = '';
+  document.getElementById('schedItem').value = '';
+  document.getElementById('schedTitle').value = '';
+  document.getElementById('schedLink').value = '';
+  document.getElementById('schedPage').value = '';
+  document.getElementById('schedInterval').value = '60';
+}
+
+// Init
+renderTasks(localTasks);
+checkEmbed();
+</script>
+
+</body>
+</html>

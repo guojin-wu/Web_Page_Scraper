@@ -300,15 +300,15 @@
   .data-modal-overlay {
     display:none; position:fixed; inset:0; z-index:1000;
     background:rgba(44,36,24,0.4); backdrop-filter:blur(6px);
-    align-items:center; justify-content:center; padding:40px;
+    align-items:center; justify-content:center; padding:24px;
   }
   .data-modal-overlay.on { display:flex; }
   .data-modal {
-    width:100%; max-width:900px; max-height:80vh;
+    width:min(1180px, calc(100vw - 48px)); max-height:82vh;
     background:var(--bg); border-radius:20px;
     border:1px solid var(--border-soft);
     box-shadow:0 20px 60px rgba(44,36,24,0.18);
-    display:flex; flex-direction:column; overflow:hidden;
+    display:flex; flex-direction:column; overflow:hidden; overflow-x:clip;
     animation:modalIn 0.3s cubic-bezier(0.16,1,0.3,1);
   }
   @keyframes modalIn {
@@ -349,12 +349,13 @@
   .data-search::placeholder { color:var(--text3); }
   .data-page-info { font-size:11px; color:var(--text3); font-weight:500; white-space:nowrap; }
 
-  .data-modal-body { flex:1; overflow-y:auto; }
+  .data-modal-body { flex:1; max-width:100%; overflow-y:auto; overflow-x:hidden; }
   .data-modal-body::-webkit-scrollbar { width:4px; }
+  .data-modal-body::-webkit-scrollbar:horizontal { height:0; display:none; }
   .data-modal-body::-webkit-scrollbar-track { background:transparent; }
   .data-modal-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
 
-  .data-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .data-table { width:100%; max-width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px; }
   .data-table thead { position:sticky; top:0; z-index:1; }
   .data-table th {
     text-align:left; padding:10px 16px; font-size:10px; font-weight:600;
@@ -363,15 +364,22 @@
   }
   .data-table td {
     padding:9px 16px; border-bottom:1px solid rgba(44,36,24,0.04);
-    color:var(--text); vertical-align:middle;
+    color:var(--text); vertical-align:middle; box-sizing:border-box; min-width:0;
   }
   .data-table tr:hover td { background:rgba(232,213,132,0.06); }
-  .data-table .td-idx { width:48px; color:var(--text3); font-size:11px; font-weight:600; text-align:right; padding-left:26px; padding-right:24px; }
+  .data-table th { box-sizing:border-box; min-width:0; }
+  .data-table th:nth-child(1) { width:6%; }
+  .data-table th:nth-child(2) { width:31%; }
+  .data-table th:nth-child(3) { width:15%; }
+  .data-table th:nth-child(4) { width:18%; }
+  .data-table th:nth-child(5) { width:30%; }
+  .data-table .td-idx { color:var(--text3); font-size:11px; font-weight:600; text-align:right; padding-left:18px; padding-right:20px; }
   .data-table th:first-child { text-align:right; padding-left:26px; padding-right:24px; }
-  .data-table .td-title { font-weight:500; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .data-table .td-author { color:var(--text2); font-size:12px; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .data-table .td-title { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .data-table .td-author { color:var(--text2); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .data-table .td-date { color:var(--text3); font-size:11px; white-space:nowrap; }
-  .data-table .td-url a { color:var(--text3); text-decoration:none; font-size:12px; }
+  .data-table .td-url { overflow:hidden; overflow-wrap:anywhere; word-break:break-word; white-space:normal; }
+  .data-table .td-url a { display:block; max-width:100%; color:var(--text3); text-decoration:none; font-size:12px; line-height:1.45; overflow-wrap:anywhere; word-break:break-all; white-space:normal; }
   .data-table .td-url a:hover { color:var(--accent-text); text-decoration:underline; }
   .data-table .td-status {
     font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px;
@@ -864,7 +872,6 @@
             <th>Author</th>
             <th>Date</th>
             <th>URL</th>
-            <th>Status</th>
           </tr>
         </thead>
         <tbody id="dataBody"></tbody>
@@ -1349,7 +1356,7 @@ function renderDataPage() {
 
   const tbody = document.getElementById('dataBody');
   if (pageItems.length === 0) {
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No data yet</td></tr>';
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No data yet</td></tr>';
   } else {
     tbody.innerHTML = pageItems.map((item, i) => {
       const idx = start + i + 1;
@@ -1361,7 +1368,6 @@ function renderDataPage() {
         <td class="td-author" title="${esc(item.author || '')}">${esc(item.author || '—')}</td>
         <td class="td-date" title="${esc(item.date || '')}">${esc(fmtDate)}</td>
         <td class="td-url"><a href="${esc(item.url || '#')}" target="_blank" title="${esc(item.url || '')}" onclick="event.stopPropagation()">${esc(shortUrl || '—')}</a></td>
-        <td><span class="td-status ${item.error ? 'err' : 'ok'}">${item.error ? 'error' : 'ok'}</span></td>
       </tr>`;
     }).join('');
   }
@@ -1409,7 +1415,7 @@ function toggleDetailRow(tr, dataIdx) {
   const images = detail.images || [];
   const meta = detail.meta || {};
 
-  let html = '<td colspan="6"><div class="detail-inner">';
+  let html = '<td colspan="5"><div class="detail-inner">';
 
   // Text / excerpt
   if (excerpt) {
@@ -1619,6 +1625,10 @@ function updateModeUI() {
 
 // ─── Helpers ───
 function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : ''; }
+function isHostedEnvironment() {
+  const host = window.location.hostname;
+  return host !== 'localhost' && host !== '127.0.0.1' && host !== '::1';
+}
 
 // ─── Modal ───
 function showModal(msg, buttons) {
@@ -1675,6 +1685,19 @@ function getConfig() {
 async function startScraping() {
   const cfg = getConfig();
   if (!cfg.baseUrl) { showToast('Enter a target URL'); return; }
+  if (isHostedEnvironment()) {
+    appendLog('warn', 'Live scraping is disabled on the hosted site.');
+    appendLog('info', 'Open the demo to try the workflow with sample data.');
+    const choice = await showModal(
+      'Live scraping is not available on the hosted Vercel version. Use the demo to try the workflow with sample data.',
+      [
+        { label: 'Open Demo', value: 'demo' },
+        { label: 'Stay Here', value: 'stay', muted: true }
+      ]
+    );
+    if (choice === 'demo') window.location.href = '/demo/';
+    return;
+  }
 
   try {
     const res = await fetch(`${API}/start`, {
